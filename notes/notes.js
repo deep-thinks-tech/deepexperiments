@@ -1,4 +1,4 @@
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwJ7HgohnagAO2t8-DLJGlNNnbs4bLDXY_QwtFKnfeem2pKVCqRn3UIfqG_WlOI0xxS/exec"; // Replace with your Apps Script Web App URL
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxXp-ZpS2PiSqRR5wVeGDuS9tq7cf5SqdktGWbQIuathsVBz8lCzJQaNLlVtZa60zKz/exec"; // Replace with your Apps Script Web App URL
 
 async function loadTitleLOV() {
   const loadTitleURL = GOOGLE_SCRIPT_URL+"?action=fetchTitles"
@@ -104,8 +104,45 @@ async function fetchData() {
 function displayData(rows) {
   let html = "<table><tr><th>Title</th><th>Notes</th></tr>";
   for (let i = 1; i < rows.length; i++) {
-    html += `<tr><td>${rows[i][0]}</td><td>${rows[i][1]}</td></tr>`;
+    html += `<tr><td>${rows[i][0]}</td><td>${rows[i][1]}</td>
+    <td><button class= "btn btn-primary btn-lg" onclick="deleteRow(this, '${rows[i][1]}')">Delete</button></td>
+    </tr>`;
   }
   html += "</table>";
   document.getElementById("dataDisplay").innerHTML = html;
 }
+
+async function deleteRow(btnElement, notesToDelete) {
+    // Optional: Ask for confirmation before deleting
+    if (!confirm("Are you sure you want to delete this link?")) return;
+    btnElement.disabled = true;
+    btnElement.textContent = "Deleting...";
+  
+    try {
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "delete",
+          Notes: notesToDelete
+        })
+      });
+  
+      const text = await response.text();
+      const result = JSON.parse(text);
+  
+      if (result.status === "deleted") {
+        // Remove the entire <tr> row from the HTML table immediately
+        const row = btnElement.closest("tr");
+        row.remove();
+      } else {
+        alert("Could not find the URL in the sheet.");
+        btnElement.disabled = false;
+        btnElement.textContent = "Delete";
+      }
+    } catch (err) {
+      console.error("Delete error:", err);
+      alert("Error deleting row.");
+      btnElement.disabled = false;
+      btnElement.textContent = "Delete";
+    }
+  }
